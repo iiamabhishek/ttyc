@@ -521,6 +521,18 @@ test('the shop name arrives on a browser that already had the menu', () => {
   assert.match(fetchFn.slice(0, fetchFn.indexOf('validateCartWithProducts')), /paintShop\(\)/, 'the header is not repainted after a refresh');
 });
 
+test('the menu registers the catalogue languages, not a basket it has not read', () => {
+  /*
+   * `registerItems(cartData)` was pasted into fetchAndStoreBranch, which never
+   * reads a basket. Every menu refresh on every page threw a ReferenceError,
+   * and the catch around it turned that into "Unable to reach the server" over
+   * the cart - a shop that was perfectly reachable.
+   */
+  const body = lift(read('indexedDB.js'), 'fetchAndStoreBranch');
+  assert.ok(!/registerItems\(\s*cartData\s*\)/.test(body), 'a basket this function never reads is being registered');
+  assert.match(body, /registerItems\(\s*products\s*\)/, 'the catalogue languages are no longer offered');
+});
+
 test('every control is sized for a thumb, and focus is visible', () => {
   const css = read('assets/order.css');
   assert.match(css, /--tap:\s*44px/);
