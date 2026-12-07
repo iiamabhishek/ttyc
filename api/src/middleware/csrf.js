@@ -85,6 +85,29 @@ const matches = (actual, expected) => {
 };
 
 /*
+ * The one surface that never reads a browser credential.
+ *
+ * The customer storefront is anonymous by contract: a phone that scanned a
+ * code has no login, and each of its writes is proved by the shop's public
+ * address or by the order token on the customer's own screen. Nothing under it
+ * looks at the cookie or the session.
+ *
+ * The middleware could not know that. It saw a live cookie on a write and
+ * demanded the reflected token, so checkout answered 403 whenever the same
+ * browser happened to be signed in - a shopkeeper trying the QR link on the
+ * counter laptop, a kiosk left logged in, or a till whose browser was also
+ * showing the admin app. The page has never sent that token, so the order
+ * could not be placed at all.
+ *
+ * Skipping costs nothing here. A cross-site page could already post an order
+ * with no cookie whatsoever, which is exactly what the rate limiters on those
+ * routes answer; a token no page sends only stopped the honest browser.
+ */
+const ANONYMOUS_STOREFRONT = /^\/?(?:api\/)?online-ordering(?:\/|$)/;
+
+const isAnonymousStorefront = (path) => ANONYMOUS_STOREFRONT.test(String(path || ''));
+
+/*
  * CSRF protection for browser credentials.
  *
  * API keys and explicit Bearer tokens are not ambient credentials, so a site
@@ -119,6 +142,7 @@ module.exports = {
   tokenFor,
   matches,
   secret,
+  isAnonymousStorefront,
   SAFE_METHODS,
   HEADER,
   RESPONSE_HEADER,

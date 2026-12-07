@@ -1187,8 +1187,11 @@ async function fetchAndStoreBranch(branchId, redirect = true, options = {}) {
                    refreshed on each load - a warning an hour old is no use. */
                 kitchen: result.data.kitchen && typeof result.data.kitchen === "object" ? result.data.kitchen : null
             }]);
-            if (window.i18n && window.i18n.registerItems) window.i18n.registerItems(cartData);
-        await rememberShop();
+            /* The catalogue's own languages, not the basket's: this runs while
+               the menu is being stored, before any basket has been read, and
+               `cartData` does not exist in this function at all. */
+            if (window.i18n && window.i18n.registerItems) window.i18n.registerItems(products);
+            await rememberShop();
             /* A browser that already had the menu draws the header from the
                branch row it stored last time, which on an older row has no
                name - so the page said "Menu" until the next visit. The name
